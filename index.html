@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#27ae60">
+  <meta name="description" content="The Book Shelf - Bookstore inventory and book cover search app.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="The Book Shelf">
+  <link rel="manifest" href="/bookinfo/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/bookinfo/icon-192.png">
+  <title>My Bookstore Record</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 15px; background: #f4f6f8; color: #333; }
+    input[type="text"], input[type="url"], textarea { width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; font-family: inherit; }
+    textarea { resize: vertical; min-height: 80px; }
+    .primary-btn { width: 100%; padding: 14px; background: #27ae60; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; }
+    .topbar { max-width: 1100px; margin: 0 auto 18px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .topbar h1 { font-size: 21px; margin: 0; color:#2c3e50; }
+    .install-btn { display:none; border:0; border-radius:8px; padding:9px 12px; background:#27ae60; color:#fff; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
+    @media (display-mode: standalone) { body { padding-top: max(15px, env(safe-area-inset-top)); padding-bottom: max(15px, env(safe-area-inset-bottom)); } }
+    @media (max-width:520px) { .topbar { align-items:flex-start; } .topbar h1 { font-size:19px; } .install-btn { padding:8px 10px; font-size:12px; } }
+    .status { max-width:1100px; margin:0 auto 12px; color:#607080; font-size:13px; }
+    .app-content { max-width:1100px; margin:auto; }
+    .add-btn { position: fixed; bottom: 20px; right: 20px; width: 60px; height: 60px; background: #27ae60; color: white; border: none; border-radius: 50%; font-size: 32px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.2); z-index: 100; display: flex; align-items: center; justify-content: center; transition: transform 0.3s; }
+    .add-btn:active { transform: scale(.95); }
+    .add-btn.active { background: #e74c3c; transform: rotate(45deg); }
+    .form-container { background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.05); margin-bottom: 25px; display: none; }
+    .form-container.show { display: block; }
+    h2 { margin-top: 0; text-align: center; color: #2c3e50; font-size: 20px; }
+    .tab-switch { display: flex; margin-bottom: 12px; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; }
+    .tab-btn { flex: 1; padding: 10px; background: #f8f9fa; border: none; font-size: 14px; cursor: pointer; color: #555; }
+    .tab-btn.active { background: #3498db; color: white; font-weight: bold; }
+    .filter-bar { display:grid; grid-template-columns:minmax(0, 1fr) minmax(180px, 240px); gap:10px; margin:0 0 16px; }
+    .filter-bar input, .filter-bar select { width:100%; min-width:0; padding:11px 12px; border:1px solid #d9e0e6; border-radius:8px; background:#fff; color:#333; font-size:14px; outline:none; }
+    .filter-bar input:focus, .filter-bar select:focus { border-color:#3498db; box-shadow:0 0 0 3px rgba(52,152,219,.12); }
+    .result-count { margin:0 0 12px; color:#7f8c8d; font-size:12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 15px; }
+    .card { background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,.08); position: relative; cursor: pointer; transition: transform .2s; }
+    .card:active { transform: scale(.98); }
+    .card img { width: 100%; height: 200px; object-fit: cover; display: block; background: #eee; }
+    .card-info { padding: 10px; }
+    .card-info h3 { margin: 0 0 5px; font-size: 14px; line-height: 1.3; color: #2c3e50; overflow-wrap:anywhere; }
+    .card-info p { margin: 0 0 3px; font-size: 12px; color: #7f8c8d; }
+    .genre-badge { display: inline-block; margin-top: 6px; padding: 3px 8px; background: #e8f4fd; color: #2980b9; border-radius: 12px; font-size: 11px; font-weight: 500; }
+    .card-actions { position: absolute; top: 8px; right: 8px; display: flex; gap: 5px; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .18s ease, visibility .18s ease; }
+    .card.actions-visible .card-actions { opacity: 1; visibility: visible; pointer-events: auto; }
+    .delete-btn, .edit-btn { background: rgba(231,76,60,.92); color: white; border: none; border-radius: 50%; width: 28px; height: 28px; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+    .edit-btn { background: rgba(52,152,219,.95); }
+    .empty-msg { text-align: center; color: #95a5a6; margin-top: 40px; font-size: 16px; }
+    .hidden { display: none !important; }
+    .modal { display: none; position: fixed; inset: 0; width: 100%; height: 100%; background: rgba(0,0,0,.7); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
+    .modal.show { display: flex; }
+    .modal-content { background: white; border-radius: 12px; max-width: 500px; width: 100%; max-height: 90vh; overflow-y: auto; position: relative; }
+    .modal-content img { width: 100%; height: 300px; object-fit: cover; border-radius: 12px 12px 0 0; background:#eee; }
+    .modal-body { padding: 20px; }
+    .modal-body h2 { margin: 0 0 10px; font-size: 22px; }
+    .modal-body p { margin: 8px 0; font-size: 15px; line-height: 1.6; overflow-wrap:anywhere; }
+    .modal-body .label { font-weight: bold; color: #34495e; }
+    .close-modal { position: absolute; top: 15px; right: 15px; background: rgba(0,0,0,.55); color: white; border: none; border-radius: 50%; width: 32px; height: 32px; font-size: 20px; cursor: pointer; }
+    .hint { font-size:12px; color:#778; margin:0 0 12px; }
+    .scan-btn { width:100%; padding:12px; margin:0 0 12px; border:1px solid #3498db; border-radius:8px; background:#eef7fd; color:#21618c; font-size:15px; font-weight:600; cursor:pointer; }
+    .book-search-box { display:flex; gap:8px; margin-bottom:10px; }
+    .book-search-box input { flex:1; min-width:0; margin:0; }
+    .book-search-box button { padding:0 18px; border:0; border-radius:8px; background:#3498db; color:#fff; font-weight:600; cursor:pointer; }
+    .api-results { display:grid; gap:10px; margin:10px 0 18px; }
+    .api-result { display:flex; align-items:center; gap:12px; padding:10px; border:1px solid #e1e6eb; border-radius:9px; background:#fbfcfd; }
+    .api-result img { width:58px; height:82px; object-fit:cover; border-radius:4px; background:#eee; }
+    .api-result-info { flex:1; min-width:0; }
+    .api-result-info strong { display:block; font-size:14px; color:#2c3e50; }
+    .api-result-info small { display:block; margin-top:4px; color:#71808e; }
+    .api-result button { padding:8px 12px; border:0; border-radius:7px; background:#27ae60; color:#fff; font-weight:600; cursor:pointer; }
+    .cover-search-btn { width:100%; padding:11px; margin:0 0 10px; border:0; border-radius:8px; background:#3498db; color:#fff; font-size:14px; font-weight:600; cursor:pointer; }
+    .cover-preview { width:58px; height:82px; object-fit:cover; border-radius:4px; background:#eee; }
+    .cover-source { display:block; margin-top:4px; color:#8a969f; font-size:11px; }
+    @media (max-width:520px) { body { padding:12px; } .filter-bar { grid-template-columns:1fr; gap:8px; } .grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } .card img { height:190px; } }
+  </style>
+</head>
+<body>
+  <main id="appPanel">
+    <div class="topbar">
+      <h1>📚 My Bookstore Record</h1>
+      <button type="button" id="installAppBtn" class="install-btn">Install App</button>
+    </div>
+    <p class="status" id="syncStatus">Connecting to Firebase...</p>
+    <div class="app-content">
+      <div class="form-container" id="formContainer">
+        <h2 id="formTitle">📚 Add New Book</h2>
+        <input type="hidden" id="editId" value="">
+        <div class="book-search-box">
+          <input type="search" id="goodreadsSearch" placeholder="🔍 Book name, author वा ISBN लेख्नुहोस्..." onkeydown="if(event.key==='Enter'){event.preventDefault();searchGoodreads();}">
+          <button type="button" onclick="searchGoodreads()">Search Goodreads</button>
+        </div>
+        <p class="hint">Goodreads मा खोज्न Search थिच्नुहोस्। Goodreads ले public API बन्द गरेकाले त्यहाँका नतिजा वेबसाइटभित्रै स्वतः देखाएर Add गर्न मिल्दैन। Book details तल आफैँ भर्नुहोस्।</p>
+        <div id="goodreadsSearchResults" class="api-results" aria-live="polite"></div>
+        <input type="text" id="title" placeholder="Book Title (Kitab ko Naam)" maxlength="200">
+        <input type="text" id="author" placeholder="Author (Lekhak)" maxlength="150">
+        <input type="text" id="genre" list="genreList" placeholder="Genre (e.g., Fiction, Self-Help)" maxlength="100">
+        <datalist id="genreList">
+          <option value="Fiction"><option value="Non-Fiction"><option value="Mystery"><option value="Thriller"><option value="Romance"><option value="Sci-Fi"><option value="Fantasy"><option value="Biography"><option value="Autobiography"><option value="Self-Help"><option value="History"><option value="Religion"><option value="Philosophy"><option value="Business"><option value="Technology"><option value="Education"><option value="Children"><option value="Poetry"><option value="Comics"><option value="Travel"><option value="Health"><option value="Cooking"><option value="Art"><option value="Politics"><option value="Science">
+        </datalist>
+        <textarea id="description" placeholder="Book Details / Description (Kitab ko barema)"></textarea>
+        <div class="tab-switch">
+          <button class="tab-btn active" type="button" onclick="switchTab('url')">🔗 Image URL</button>
+        </div>
+        <input type="url" id="bookImageUrl" placeholder="Book Cover Image URL">
+        <button type="button" class="cover-search-btn" onclick="findBookCovers()">🖼️ Find Book Cover by Title / Author</button>
+        <p class="hint">Book को नाम र Author लेखेर Find Cover थिच्नुहोस्। Google Books र Open Library बाट Cover खोजिन्छ। मन परेको Cover मा Use This Cover थिच्नुहोस्।</p>
+        <div id="coverSearchResults" class="api-results" aria-live="polite"></div>
+        <button class="primary-btn" id="saveBtn" onclick="saveBook()">Save Book</button>
+      </div>
+      <div class="filter-bar">
+        <input type="search" id="searchInput" placeholder="🔍 Search by book title, author or details..." aria-label="Search books" oninput="applyBookFilters()">
+        <select id="genreFilter" aria-label="Filter books by genre" onchange="applyBookFilters()">
+          <option value="">All Genres</option>
+        </select>
+      </div>
+      <p class="result-count" id="resultCount" aria-live="polite"></p>
+      <div id="bookGrid" class="grid"></div>
+      <p id="emptyMsg" class="empty-msg" style="display:none">Ahile samma kunai book add gareko chaina.</p>
+    </div>
+    <button class="add-btn" id="addBtnToggle" onclick="toggleForm()" aria-label="Add book">+</button>
+  </main>
+
+
+  <div class="modal" id="bookModal">
+    <div class="modal-content">
+      <button class="close-modal" onclick="closeModal()" aria-label="Close">×</button>
+      <img id="modalImage" src="" alt="Book Cover">
+      <div class="modal-body">
+        <h2 id="modalTitle"></h2>
+        <p><span class="label">Author:</span> <span id="modalAuthor"></span></p>
+        <p><span class="label">Genre:</span> <span id="modalGenre"></span></p>
+        <p><span class="label">Details:</span></p>
+        <p id="modalDescription" style="color:#555"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase compat SDK: keeps this as a single HTML file, without a build step. -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAtujN8spuv_NhueqQh9qKD1PdYRLjfSzU",
+      authDomain: "book-info-c7c80.firebaseapp.com",
+      projectId: "book-info-c7c80",
+      storageBucket: "book-info-c7c80.firebasestorage.app",
+      messagingSenderId: "64957821517",
+      appId: "1:64957821517:web:ed9e7da08c30c071656204",
+      measurementId: "G-XM9SHX506H"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const booksCollection = db.collection('books');
+
+    // Enable Firestore offline cache where supported.
+    db.enablePersistence({ synchronizeTabs: true }).catch(error => {
+      if (error.code !== 'failed-precondition' && error.code !== 'unimplemented') {
+        console.warn('Firestore persistence unavailable:', error);
+      }
+    });
+
+    let books = [];
+    let editingId = null;
+    let unsubscribeBooks = null;
+    let currentTab = 'url';
+    let coverSearchToken = 0;
+    
+
+    const $ = (id) => document.getElementById(id);
+    const fallbackImage = 'https://placehold.co/400x600?text=No+Image';
+
+    function setStatus(message, isError = false) {
+      $('syncStatus').textContent = message;
+      $('syncStatus').style.color = isError ? '#c0392b' : '#607080';
+    }
+
+    function listenToBooks() {
+      if (unsubscribeBooks) unsubscribeBooks();
+      setStatus('Firebase बाट Book Records लोड हुँदैछ...');
+      unsubscribeBooks = booksCollection.orderBy('createdAt', 'desc').onSnapshot((snapshot) => {
+        books = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        renderBooks();
+        setStatus(`Firebase मा Connected · ${books.length} वटा Books`);
+      }, (error) => {
+        console.error('Firestore read error:', error);
+        setStatus('Data load भएन: ' + error.message, true);
+      });
+    }
+
+    function escapeHtml(value = '') {
+      return String(value).replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[char]);
+    }
+
+    function safeImageUrl(value) {
+      try {
+        const url = new URL(value);
+        return ['https:', 'http:'].includes(url.protocol) ? url.href : '';
+      } catch (_) { return ''; }
+    }
+
+    function updateGenreOptions() {
+      const select = $('genreFilter');
+      const selected = select.value;
+      const genres = [...new Set(books.map(book => String(book.genre || '').trim()).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+      select.innerHTML = '<option value="">All Genres</option>' + genres.map(genre =>
+        `<option value="${escapeHtml(genre)}">${escapeHtml(genre)}</option>`
+      ).join('');
+      if (genres.some(genre => genre.toLowerCase() === selected.toLowerCase())) {
+        select.value = genres.find(genre => genre.toLowerCase() === selected.toLowerCase());
+      }
+    }
+
+    function applyBookFilters() {
+      const query = $('searchInput').value.trim().toLocaleLowerCase();
+      const selectedGenre = $('genreFilter').value.toLocaleLowerCase();
+      const filteredBooks = books.filter(book => {
+        const searchableText = [book.title, book.author, book.genre, book.description]
+          .map(value => String(value || '').toLocaleLowerCase()).join(' ');
+        const matchesSearch = !query || searchableText.includes(query);
+        const matchesGenre = !selectedGenre || String(book.genre || '').trim().toLocaleLowerCase() === selectedGenre;
+        return matchesSearch && matchesGenre;
+      });
+      renderBookCards(filteredBooks);
+      $('resultCount').textContent = books.length
+        ? `${filteredBooks.length} of ${books.length} books` : '';
+      if (books.length === 0) {
+        $('emptyMsg').textContent = 'Ahile samma kunai book add gareko chaina.';
+        $('emptyMsg').style.display = 'block';
+      } else if (filteredBooks.length === 0) {
+        $('emptyMsg').textContent = 'तपाईंको Search वा Genre अनुसार कुनै Book भेटिएन।';
+        $('emptyMsg').style.display = 'block';
+      } else {
+        $('emptyMsg').style.display = 'none';
+      }
+    }
+
+    function renderBooks() {
+      updateGenreOptions();
+      applyBookFilters();
+    }
+
+    function renderBookCards(visibleBooks) {
+      const grid = $('bookGrid');
+      grid.innerHTML = visibleBooks.map(book => {
+        const image = safeImageUrl(book.image || '') || fallbackImage;
+        return `
+          <div class="card" onclick="handleCardClick(event, '${book.id}')" ondblclick="toggleCardActions(event, '${book.id}')">
+            <div class="card-actions">
+              <button class="edit-btn" title="Edit" onclick="editBook(event, '${book.id}')">✎</button>
+              <button class="delete-btn" title="Delete" onclick="deleteBook(event, '${book.id}')">×</button>
+            </div>
+            <img src="${escapeHtml(image)}" alt="Book Cover" onerror="this.onerror=null;this.src='${fallbackImage}'">
+            <div class="card-info">
+              <h3>${escapeHtml(book.title || 'Untitled')}</h3>
+              <p>${escapeHtml(book.author || 'Unknown Author')}</p>
+              ${book.genre ? `<span class="genre-badge">${escapeHtml(book.genre)}</span>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+
+    function searchGoodreads() {
+      const query = $('goodreadsSearch').value.trim();
+      if (!query) { $('goodreadsSearch').focus(); return; }
+      const url = `https://www.goodreads.com/search?q=${encodeURIComponent(query)}`;
+      $('goodreadsSearchResults').innerHTML = `
+        <div class="api-result" style="flex-wrap:wrap">
+          <div class="api-result-info">
+            <strong>Goodreads Search</strong>
+            <small>“${escapeHtml(query)}” का लागि Goodreads मा खोज्नुहोस्। नतिजाबाट Book को विवरण हेरेर तलका fields भर्नुहोस्।</small>
+          </div>
+          <button type="button" onclick="window.open('${url.replace(/'/g, '%27')}', '_blank', 'noopener')">Open Goodreads</button>
+        </div>`;
+    }
+
+    async function findBookCovers() {
+      const title = $('title').value.trim();
+      const author = $('author').value.trim();
+      const searchInput = $('goodreadsSearch').value.trim();
+      const query = [title, author].filter(Boolean).join(' ') || searchInput;
+
+      if (!query) {
+        alert('पहिले Book को नाम वा Author लेख्नुहोस्।');
+        $('title').focus();
+        return;
+      }
+
+      const token = ++coverSearchToken;
+      const resultsBox = $('coverSearchResults');
+      resultsBox.innerHTML = '<p class="hint">Book Cover खोजिँदैछ...</p>';
+
+      const results = [];
+      const seen = new Set();
+
+      try {
+        const googleUrl = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=12`;
+        const googleResponse = await fetch(googleUrl);
+        if (googleResponse.ok) {
+          const googleData = await googleResponse.json();
+          (googleData.items || []).forEach(item => {
+            const info = item.volumeInfo || {};
+            const links = info.imageLinks || {};
+            const image = (links.thumbnail || links.smallThumbnail || links.medium || links.large || '').replace(/^http:/, 'https:').replace(/&amp;/g, '&');
+            if (!image) return;
+            const key = image.split('&').slice(0, 1)[0];
+            if (seen.has(key)) return;
+            seen.add(key);
+            results.push({
+              title: info.title || 'Untitled',
+              author: (info.authors || []).join(', ') || 'Unknown Author',
+              image,
+              source: 'Google Books'
+            });
+          });
+        }
+      } catch (error) {
+        console.warn('Google Books cover search failed:', error);
+      }
+
+      try {
+        const openLibraryUrl = `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=15&fields=title,author_name,cover_i`;
+        const olResponse = await fetch(openLibraryUrl);
+        if (olResponse.ok) {
+          const olData = await olResponse.json();
+          (olData.docs || []).forEach(book => {
+            if (!book.cover_i) return;
+            const image = `https://covers.openlibrary.org/b/id/${book.cover_i}-L.jpg`;
+            if (seen.has(image)) return;
+            seen.add(image);
+            results.push({
+              title: book.title || 'Untitled',
+              author: (book.author_name || []).join(', ') || 'Unknown Author',
+              image,
+              source: 'Open Library'
+            });
+          });
+        }
+      } catch (error) {
+        console.warn('Open Library cover search failed:', error);
+      }
+
+      if (token !== coverSearchToken) return;
+
+      if (!results.length) {
+        resultsBox.innerHTML = '<p class="hint">यो Book को Cover भेटिएन। अर्को spelling वा Book को पूरा नामले खोज्नुहोस्।</p>';
+        return;
+      }
+
+      resultsBox.innerHTML = results.slice(0, 20).map((book, index) => `
+        <div class="api-result">
+          <img class="cover-preview" src="${escapeHtml(book.image)}" alt="Book cover" onerror="this.style.display='none'">
+          <div class="api-result-info">
+            <strong>${escapeHtml(book.title)}</strong>
+            <small>${escapeHtml(book.author)}</small>
+            <span class="cover-source">${escapeHtml(book.source)}</span>
+          </div>
+          <button type="button" onclick="useBookCover(${index})">Use Cover</button>
+        </div>
+      `).join('');
+
+      window.currentBookCoverResults = results.slice(0, 20);
+    }
+
+    function useBookCover(index) {
+      const book = (window.currentBookCoverResults || [])[index];
+      if (!book || !safeImageUrl(book.image)) return;
+
+      $('bookImageUrl').value = book.image;
+      if (!$('title').value.trim() && book.title) $('title').value = book.title;
+      if (!$('author').value.trim() && book.author && book.author !== 'Unknown Author') {
+        $('author').value = book.author;
+      }
+
+      $('coverSearchResults').innerHTML = `
+        <div class="api-result">
+          <img class="cover-preview" src="${escapeHtml(book.image)}" alt="Selected book cover">
+          <div class="api-result-info">
+            <strong>Cover Selected</strong>
+            <small>${escapeHtml(book.title)} · ${escapeHtml(book.source)}</small>
+          </div>
+        </div>`;
+    }
+
+    function toggleForm() {
+      const form = $('formContainer');
+      const btn = $('addBtnToggle');
+      if (form.classList.contains('show')) {
+        form.classList.remove('show');
+        btn.classList.remove('active');
+        clearForm();
+      } else {
+        form.classList.add('show');
+        btn.classList.add('active');
+        $('formTitle').textContent = '📚 Add New Book';
+        $('saveBtn').textContent = 'Save Book';
+        form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function switchTab(tab) { currentTab = tab; }
+
+    async function saveBook() {
+      const title = $('title').value.trim();
+      const author = $('author').value.trim();
+      const genre = $('genre').value.trim();
+      const description = $('description').value.trim();
+      const image = $('bookImageUrl').value.trim();
+      if (!title) { alert('कृपया Book को नाम राख्नुहोस्।'); $('title').focus(); return; }
+      if (image && !safeImageUrl(image)) { alert('कृपया सही http/https Image URL राख्नुहोस्।'); return; }
+
+      const saveBtn = $('saveBtn');
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving...';
+      try {
+        const data = {
+          title, author, genre, description,
+          image: image || (editingId ? (books.find(b => b.id === editingId)?.image || '') : ''),
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        };
+        if (editingId) {
+          await booksCollection.doc(editingId).update(data);
+        } else {
+          data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+          await booksCollection.add(data);
+        }
+        clearForm();
+        $('formContainer').classList.remove('show');
+        $('addBtnToggle').classList.remove('active');
+        setStatus('Book सफलतापूर्वक Firebase मा Save भयो।');
+      } catch (error) {
+        console.error('Save error:', error);
+        alert('Book Save गर्न सकिएन: ' + error.message);
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = editingId ? 'Update Book' : 'Save Book';
+      }
+    }
+
+    // Single click opens details; double click toggles the edit/delete controls.
+    let cardClickTimer = null;
+    function handleCardClick(event, id) {
+      if (event.target.closest('.card-actions')) return;
+      if (cardClickTimer) clearTimeout(cardClickTimer);
+      cardClickTimer = setTimeout(() => {
+        viewBook(id);
+        cardClickTimer = null;
+      }, 240);
+    }
+
+    function toggleCardActions(event, id) {
+      if (event.target.closest('.card-actions')) return;
+      if (cardClickTimer) {
+        clearTimeout(cardClickTimer);
+        cardClickTimer = null;
+      }
+      closeModal();
+      const card = event.currentTarget;
+      card.classList.toggle('actions-visible');
+    }
+
+    function editBook(event, id) {
+      event.stopPropagation();
+      const book = books.find(item => item.id === id);
+      if (!book) return;
+      editingId = id;
+      $('title').value = book.title || '';
+      $('author').value = book.author || '';
+      $('genre').value = book.genre || '';
+      $('description').value = book.description || '';
+      $('bookImageUrl').value = book.image || '';
+      $('formTitle').textContent = '✏️ Edit Book';
+      $('saveBtn').textContent = 'Update Book';
+      $('formContainer').classList.add('show');
+      $('addBtnToggle').classList.add('active');
+      $('formContainer').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function viewBook(id) {
+      const book = books.find(item => item.id === id);
+      if (!book) return;
+      $('modalImage').src = safeImageUrl(book.image || '') || fallbackImage;
+      $('modalTitle').textContent = book.title || '';
+      $('modalAuthor').textContent = book.author || 'Unknown Author';
+      $('modalGenre').textContent = book.genre || 'Not specified';
+      $('modalDescription').textContent = book.description || 'No details available.';
+      $('bookModal').classList.add('show');
+    }
+
+    function closeModal() { $('bookModal').classList.remove('show'); }
+
+    async function deleteBook(event, id) {
+      event.stopPropagation();
+      const book = books.find(item => item.id === id);
+      if (!book || !confirm(`“${book.title}” delete गर्न चाहनुहुन्छ?`)) return;
+      try {
+        await booksCollection.doc(id).delete();
+        setStatus('Book Firebase बाट Delete भयो।');
+      } catch (error) {
+        console.error('Delete error:', error);
+        alert('Book Delete गर्न सकिएन: ' + error.message);
+      }
+    }
+
+    function clearForm() {
+      ['title', 'author', 'genre', 'description', 'bookImageUrl', 'goodreadsSearch'].forEach(id => $(id).value = '');
+      $('goodreadsSearchResults').innerHTML = '';
+      $('coverSearchResults').innerHTML = '';
+      window.currentBookCoverResults = [];
+      editingId = null;
+      $('formTitle').textContent = '📚 Add New Book';
+      $('saveBtn').textContent = 'Save Book';
+    }
+
+    listenToBooks();
+
+    // Register the PWA service worker within the GitHub Pages /bookinfo/ path.
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/bookinfo/sw.js', { scope: '/bookinfo/' }).then(registration => {
+          console.log('PWA service worker ready:', registration.scope);
+        }).catch(error => {
+          console.error('Service worker registration failed:', error);
+          setStatus('PWA offline setup failed. Please refresh the page.', true);
+        });
+      });
+    }
+
+    // Chrome/Edge show the native install prompt when the app is eligible.
+    let deferredInstallPrompt = null;
+    const installButton = $('installAppBtn');
+    installButton.style.display = 'inline-block';
+
+    window.addEventListener('beforeinstallprompt', event => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      installButton.textContent = 'Install App';
+      installButton.title = 'Install The Book Shelf';
+    });
+
+    installButton.addEventListener('click', async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        installButton.style.display = 'none';
+        return;
+      }
+      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      if (isIOS) {
+        alert('iPhone/iPad मा Safari को Share बटन थिच्नुहोस् अनि Add to Home Screen छान्नुहोस्।');
+      } else {
+        alert('Chrome मा माथिको ⋮ menu खोल्नुहोस् र Install app वा Cast, save and share → Install page as app छान्नुहोस्। यदि विकल्प देखिएन भने पेज refresh गरेर केही समयपछि फेरि प्रयास गर्नुहोस्।');
+      }
+    });
+
+    window.addEventListener('appinstalled', () => {
+      installButton.style.display = 'none';
+      deferredInstallPrompt = null;
+    });
+
+    $('bookModal').addEventListener('click', event => {
+      if (event.target === $('bookModal')) closeModal();
+    });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') closeModal(); });
+  </script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "id": "/bookinfo/",
+  "name": "The Book Shelf",
+  "short_name": "Book Shelf",
+  "description": "The Book Shelf bookstore inventory and book management app.",
+  "start_url": "/bookinfo/",
+  "scope": "/bookinfo/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f4f6f8",
+  "theme_color": "#27ae60",
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "/bookinfo/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/bookinfo/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/bookinfo/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
