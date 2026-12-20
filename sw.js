@@ -1,5 +1,5 @@
 /* The Book Shelf PWA service worker - GitHub Pages project path. */
-const CACHE_NAME = 'the-book-shelf-v3';
+const CACHE_NAME = 'the-book-shelf-v4';
 const BASE = '/bookinfo/';
 const APP_SHELL = [
   BASE,
